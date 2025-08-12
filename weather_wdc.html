@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bhubaneswar Weather - WDC</title>
+    <script src="https://connectors.tableau.com/libs/tableauwdc-2.3.latest.js"></script>
+</head>
+<body style="background-color:#0d1117; color:white; font-family:Arial;">
+    <h2>🌤 Bhubaneswar Live Weather (Weatherstack API)</h2>
+    <p>Fetching latest weather data...</p>
+
+    <script>
+        (function() {
+            var myConnector = tableau.makeConnector();
+
+            myConnector.getSchema = function(schemaCallback) {
+                var cols = [
+                    { id: "localtime", alias: "Local Time", dataType: tableau.dataTypeEnum.string },
+                    { id: "temperature", alias: "Temperature (°C)", dataType: tableau.dataTypeEnum.float },
+                    { id: "weather_desc", alias: "Weather Description", dataType: tableau.dataTypeEnum.string },
+                    { id: "humidity", alias: "Humidity (%)", dataType: tableau.dataTypeEnum.float },
+                    { id: "feelslike", alias: "Feels Like (°C)", dataType: tableau.dataTypeEnum.float },
+                    { id: "wind_speed", alias: "Wind Speed (km/h)", dataType: tableau.dataTypeEnum.float },
+                    { id: "sunrise", alias: "Sunrise", dataType: tableau.dataTypeEnum.string },
+                    { id: "sunset", alias: "Sunset", dataType: tableau.dataTypeEnum.string }
+                ];
+
+                var tableSchema = {
+                    id: "bhubaneswarWeather",
+                    alias: "Bhubaneswar Live Weather",
+                    columns: cols
+                };
+
+                schemaCallback([tableSchema]);
+            };
+
+            myConnector.getData = function(table, doneCallback) {
+                var apiKey = "c182ef0eb7ecbd590dd966ddb1414387";
+                var url = https://api.weatherstack.com/current?access_key=${apiKey}&query=Bhubaneswar;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        var current = data.current;
+                        var astro = current.astro || { sunrise: "", sunset: "" };
+
+                        var tableData = [{
+                            localtime: data.location.localtime,
+                            temperature: current.temperature,
+                            weather_desc: current.weather_descriptions.join(", "),
+                            humidity: current.humidity,
+                            feelslike: current.feelslike,
+                            wind_speed: current.wind_speed,
+                            sunrise: astro.sunrise || "N/A",
+                            sunset: astro.sunset || "N/A"
+                        }];
+
+                        table.appendRows(tableData);
+                        doneCallback();
+                    })
+                    .catch(err => console.error("Error fetching data:", err));
+            };
+
+            tableau.registerConnector(myConnector);
+        })();
+
+        document.addEventListener("DOMContentLoaded", function() {
+            tableau.connectionName = "Bhubaneswar Live Weather";
+            tableau.submit();
+        });
+    </script>
+</body>
+</html>
